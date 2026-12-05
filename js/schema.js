@@ -23,7 +23,7 @@ export function periodLabelFor(year, monthName) {
 export const TOPICS = [
   {
     id: "leave",
-    title: "Leave Consumption",
+    title: "Leave Consumption (CL/EL)",
     icon: "calendar-clock",
     enabled: true,
     customAdminUI: true, // has its own year-at-a-glance table in admin.js — skipped by the generic form
@@ -35,7 +35,7 @@ export const TOPICS = [
   },
   {
     id: "nwEl",
-    title: "NW Plan vs Consumption",
+    title: "NW Plan vs Consumption (EL)",
     icon: "calendar-check",
     enabled: true,
     customAdminUI: true, // own department-wise yearly table in admin.js; stored as nwElDept in the monthly report

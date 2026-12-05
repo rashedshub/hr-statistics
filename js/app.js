@@ -263,6 +263,8 @@ function render(siteId, periodId) {
   setT("manpowerBigNum", closingManpower.toLocaleString());
   setT("manpowerWorker", `W: ${plain(workerManpower)}`);
   setT("manpowerNonWorker", `NW: ${plain(nonWorkerManpower)}`);
+  const externalManpower = Number(current.externalManpower) || 0;   // from the External column of the Manpower entry; not part of the total
+  setT("manpowerExternal", `+ External: ${externalManpower > 0 ? plain(externalManpower) : "–"}`);
   setT("manpowerYtdAvg", `YTD: ${ytdAvg.toLocaleString()}`);
   drawXlPie("manpower", "manpowerPie", ["Worker (W)", "Non-Worker (NW)"], [workerManpower, nonWorkerManpower]);
 
@@ -529,7 +531,7 @@ leavePanel.addEventListener("click", () => {
   rows.forEach(r => { r.pct = r.monthElPlan > 0 ? Math.round((r.monthElActual / r.monthElPlan) * 1000) / 10 : 0; });
   const siteName = sites.find(s => s.id === currentSiteId)?.name || "";
   openDetailModal({
-    title: `Leave Consumption — ${siteName}${year ? " " + year : ""}`,
+    title: `Leave Consumption (CL/EL) — ${siteName}${year ? " " + year : ""}`,
     rows,
     columns: [
       { key: "monthElPlan", label: "Plan" },
@@ -581,7 +583,7 @@ nwElPanel.addEventListener("click", () => {
   const body = monthRows.map(r => line(r.name, r)).join("") + line("Total", yearTotal, ' class="detail-footer-row"') + leaveRow;
 
   openDetailModal({
-    title: `NW Plan vs Consumption — ${siteName}${year ? " " + year : ""}`,
+    title: `NW Plan vs Consumption (EL) — ${siteName}${year ? " " + year : ""}`,
     rows: monthRows.map(r => ({ label: r.name, hasData: r.p > 0 || r.e > 0, planned: r.p, enjoyed: r.e })),
     datasets: [
       { key: "planned", label: "Planned", color: "#91A3D5" },
