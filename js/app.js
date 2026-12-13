@@ -813,6 +813,91 @@ periodSelect.addEventListener("change", () => {
   render(currentSiteId, periodSelect.value);
 });
 
+// ── Download the dashboard as a one-page PDF ─────────────────
+// Draws the dashboard to an image (html2canvas) and places it on a single A4 page (jsPDF).
+// The two libraries are only fetched the first time someone clicks the button.
+const pdfBtn = document.getElementById("pdfBtn");
+const loadScriptOnce = (() => {
+  const loaded = {};
+  return url => (loaded[url] ||= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = url;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("Could not load " + url));
+    document.head.appendChild(s);
+  }));
+})();
+
+async function downloadDashboardPdf() {
+  const label = pdfBtn.querySelector(".fs-label");
+  const original = label.textContent;
+  pdfBtn.disabled = true;
+  label.textContent = "Preparing…";
+
+  // Lay the page out at the PDF size while we capture (a white cover hides the change), then put it back.
+  // This redraws every chart at the final size, so the PDF looks the same on a phone, laptop or big monitor.
+  const cover = document.createElement("div");
+  cover.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;font:700 22px Carlito,Calibri,'Segoe UI',Arial,sans-serif;color:#595959;";
+  cover.textContent = "Preparing your PDF…";
+  document.body.appendChild(cover);
+  document.body.classList.add("pdf-capture");
+  try {
+    await Promise.all([
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+      loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+    ]);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    Object.values(xlCharts).forEach(c => { c.resize(); c.update("none"); });   // redraw at the PDF size, no animation
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const siteName = sites.find(s => s.id === currentSiteId)?.name || "";
+    const periodText = periodSelect.selectedOptions[0]?.textContent || periodSelect.value;
+    const generated = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const header = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;padding:22px 28px 0;font-family:Carlito,Calibri,'Segoe UI',Arial,sans-serif;">
+        <div>
+          <div style="font-size:32px;font-weight:700;color:#000;line-height:1.1;">HR Statistics</div>
+          <div style="font-size:17px;font-weight:700;color:#595959;margin-top:4px;">Plant: ${escapeHtml(siteName)} &nbsp;·&nbsp; Period: ${escapeHtml(periodText)}</div>
+        </div>
+        <div style="font-size:13px;color:#7F7F7F;">Generated ${generated}</div>
+      </div>
+      <div style="height:1px;background:#E00000;margin:10px 28px 0;"></div>`;
+
+    const canvas = await window.html2canvas(document.querySelector("main"), {
+      scale: 2, backgroundColor: "#ffffff", windowWidth: 1600, logging: false, useCORS: true,
+      onclone: doc => {
+        // Always capture the standard 3-column layout on a white page, whatever the screen or full-screen state.
+        doc.body.classList.remove("is-fullscreen");
+        const main = doc.querySelector("main");
+        main.style.cssText += ";width:1500px;margin:0;background:#fff;";
+        const grid = doc.getElementById("topicsWrap");
+        grid.style.maxWidth = "none";
+        grid.style.padding = "18px 28px 28px";
+        main.insertAdjacentHTML("afterbegin", header);
+      }
+    });
+
+    const landscape = canvas.width >= canvas.height;
+    const pdf = new window.jspdf.jsPDF({ orientation: landscape ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
+    const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const ratio = Math.min((pageW - margin * 2) / canvas.width, (pageH - margin * 2) / canvas.height);   // whole dashboard on ONE page
+    const w = canvas.width * ratio, h = canvas.height * ratio;
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", (pageW - w) / 2, margin, w, h, undefined, "FAST");
+    pdf.save(`HR-Statistics_${siteName}_${periodText}`.replace(/[^\w-]+/g, "-") + ".pdf");
+  } catch (err) {
+    console.error(err);
+    alert("Could not create the PDF. Please check your internet connection and try again.");
+  } finally {
+    cover.remove();
+    document.body.classList.remove("pdf-capture");
+    Object.values(xlCharts).forEach(c => { c.resize(); c.update("none"); });
+    pdfBtn.disabled = false;
+    label.textContent = original;
+  }
+}
+pdfBtn.addEventListener("click", downloadDashboardPdf);
+
 // ── Full-screen presentation mode ────────────────────────────
 const fullscreenBtn = document.getElementById("fullscreenBtn");
 

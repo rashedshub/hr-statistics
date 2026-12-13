@@ -735,3 +735,9 @@ body.is-fullscreen .hs-panels{max-width:1860px;}
 .nwel-table .sticky-col{white-space:nowrap;}
 .nwel-table tfoot input{background:#fff;font-weight:600;}
 .detail-table.detail-table-wide tr td.note-cell{text-align:left;color:var(--ink-faint);font-size:11.5px;font-weight:400;background:#fff;border-top:none;}
+
+.hs-fs-btn[disabled]{opacity:.6;cursor:wait;}
+
+/* While the PDF is being captured the dashboard is laid out at the PDF width (see downloadDashboardPdf in app.js) */
+body.pdf-capture main{width:1500px;}
+body.pdf-capture .hs-panels{width:1500px;max-width:none;padding:18px 28px 28px;}
